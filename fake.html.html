@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FAKE IT™ — Thought Leader Simulator</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧠</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#101418; --paper:#e9edf3; --card:#ffffff;
+  --blue:#2b52ff; --acid:#e6ff3d; --green:#12b866; --red:#ff3d3d; --amber:#ff9f1c;
+  --sh:4px 4px 0 var(--ink);
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --disp:'Bricolage Grotesque',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--disp);color:var(--ink);background:var(--paper);
+  background-image:radial-gradient(rgba(16,20,24,.07) 1px,transparent 1.4px);
+  background-size:22px 22px;min-height:100vh;
+}
+button{font-family:inherit;cursor:pointer;color:inherit}
+[hidden]{display:none!important}
+::selection{background:var(--acid)}
+
+/* ---------- ambient watermark ---------- */
+.wm{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:0}
+.wm div{font:800 15vw/0.92 var(--disp);letter-spacing:-.02em;color:transparent;-webkit-text-stroke:2px rgba(16,20,24,.055);transform:rotate(-9deg);text-align:center;animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{from{transform:rotate(-9deg) translateY(-2%)}to{transform:rotate(-9deg) translateY(2%)}}
+
+/* ---------- ticker ---------- */
+.ticker{position:relative;z-index:5;background:var(--acid);border-bottom:2px solid var(--ink);overflow:hidden;font:600 11px/2.6 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.ticker-track{display:inline-flex;gap:3rem;white-space:nowrap;padding-left:1rem;animation:tick 46s linear infinite}
+.ticker-track span::after{content:' ✦';margin-left:3rem}
+@keyframes tick{to{transform:translateX(-50%)}}
+
+/* ---------- topbar ---------- */
+.topbar{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;display:flex;align-items:center;gap:.7rem;padding:.55rem 1rem;border-bottom:3px solid var(--ink);flex-wrap:wrap}
+.logo{font:italic 800 20px var(--disp);color:var(--acid);letter-spacing:-.02em}
+.logo small{color:#fff;opacity:.6;font:500 10px var(--mono);letter-spacing:.2em;text-transform:uppercase;margin-left:.5rem}
+.spacer{flex:1}
+.chip{border:2px solid var(--ink);background:#fff;box-shadow:2px 2px 0 rgba(0,0,0,.55);padding:.28rem .6rem;font:600 12px var(--mono);border-radius:6px;display:inline-flex;gap:.4rem;align-items:center}
+.chip.money{background:var(--acid)}
+.chip button{background:none;border:none;font-size:14px;line-height:1}
+.topbar .chip{box-shadow:2px 2px 0 rgba(255,255,255,.25)}
+
+/* ---------- layout ---------- */
+.game{position:relative;z-index:1;display:grid;grid-template-columns:290px minmax(0,1fr) 350px;gap:1.1rem;max-width:1440px;margin:0 auto;padding:1.1rem}
+.col-title{font:700 11px var(--mono);letter-spacing:.22em;text-transform:uppercase;display:flex;align-items:center;gap:.6rem;margin:1rem 0 .55rem}
+.col-title::after{content:'';flex:1;height:2px;background:var(--ink);opacity:.15}
+
+/* ---------- stats panel ---------- */
+.stats{position:sticky;top:64px;align-self:start;background:var(--card);border:2px solid var(--ink);border-radius:12px;box-shadow:var(--sh);padding:1rem}
+.fbox{position:relative;border:2px solid var(--ink);border-radius:10px;padding:.8rem .9rem;background:linear-gradient(160deg,#fff, #f3f6ff)}
+.fnum{font:800 clamp(2rem,3vw,2.6rem)/1 var(--disp);letter-spacing:-.03em}
+.flabel,.sub{font:500 10px var(--mono);letter-spacing:.2em;text-transform:uppercase;opacity:.65}
+.sub{margin-top:.35rem}
+.pop{position:absolute;right:.8rem;top:.6rem;font:700 13px var(--mono);color:var(--blue);animation:pop 1s ease-out forwards;pointer-events:none}
+.pop.bad{color:var(--red)}
+@keyframes pop{from{transform:translateY(0);opacity:1}to{transform:translateY(-36px);opacity:0}}
+.road{margin-top:.9rem}
+.bar{height:14px;border:2px solid var(--ink);background:#fff;border-radius:6px;overflow:hidden;box-shadow:2px 2px 0 var(--ink)}
+.fill{height:100%;width:0;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.fill.energy{background:var(--blue)}
+.fill.cred{background:var(--green)}
+.fill.expo{background:var(--red)}
+.fill.road-f{background:repeating-linear-gradient(45deg,var(--acid) 0 8px,#c8e21f 8px 16px)}
+.fill.expo.hot{background:repeating-linear-gradient(45deg,var(--red) 0 8px,#c21f1f 8px 16px);animation:stripes 1s linear infinite}
+@keyframes stripes{to{background-position:22.6px 0}}
+.brow{display:flex;justify-content:space-between;align-items:baseline;font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;margin:.85rem 0 .3rem}
+.brow b{font-size:12px}
+.badges{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.3rem}
+.badge{font:600 10px var(--mono);border:2px solid var(--ink);border-radius:99px;padding:.2rem .55rem;background:var(--acid);box-shadow:1px 1px 0 var(--ink)}
+.badge.plain{background:#fff}
+.warn{margin-top:.8rem;font:700 10px var(--mono);letter-spacing:.14em;color:var(--red);animation:blink 1.1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.stats.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+
+/* ---------- feed ---------- */
+.feed{max-height:calc(100vh - 120px);overflow:auto;padding:.2rem .4rem .2rem .2rem;scrollbar-width:thin}
+.feed-head{border:2px dashed rgba(16,20,24,.35);border-radius:10px;padding:.5rem .8rem;font:600 11px var(--mono);letter-spacing:.18em;text-transform:uppercase;margin-bottom:.7rem;display:flex;justify-content:space-between;background:rgba(255,255,255,.5)}
+.post{background:var(--card);border:2px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);padding:.85rem .95rem;margin-bottom:.8rem;transition:transform .15s,box-shadow .15s}
+.post:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.post.new{animation:drop .4s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes drop{from{transform:translateY(-16px) scale(.98);opacity:0}}
+.post.event{background:var(--acid)}
+.post.bad{background:#ffe2e2;border-color:#7a0f0f;box-shadow:3px 3px 0 #7a0f0f}
+.p-head{display:flex;gap:.6rem;align-items:center;margin-bottom:.5rem}
+.ava{width:38px;height:38px;border:2px solid var(--ink);border-radius:50%;background:var(--acid);display:grid;place-items:center;font-size:18px;flex:none}
+.who b{display:block;font-size:14px}
+.hnd{font:500 11px var(--mono);opacity:.6}
+.meta{font:500 10px var(--mono);opacity:.5}
+.ptag{margin-left:auto;font:700 9px var(--mono);letter-spacing:.16em;border:2px solid var(--ink);border-radius:99px;padding:.15rem .5rem;background:#fff}
+.post.event .ptag{background:var(--ink);color:var(--acid)}
+.post.bad .ptag{background:#7a0f0f;color:#fff;border-color:#7a0f0f}
+.p-text{font-size:14.5px;line-height:1.5}
+.p-stats{display:flex;gap:1.1rem;margin-top:.6rem;font:500 11px var(--mono);opacity:.75}
+
+/* ---------- actions ---------- */
+.act{width:100%;text-align:left;background:var(--card);border:2px solid var(--ink);border-radius:10px;box-shadow:3px 3px 0 var(--ink);padding:.6rem .75rem;margin-bottom:.55rem;transition:transform .12s,box-shadow .12s;user-select:none}
+.act:not(.lock):hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.act:not(.lock):active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+.act.lock{opacity:.5;cursor:not-allowed;box-shadow:2px 2px 0 var(--ink)}
+.a-top{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.a-name{font:700 14px var(--disp)}
+.cost{font:600 10px var(--mono);border:1.5px solid var(--ink);border-radius:99px;padding:.12rem .5rem;background:var(--paper);white-space:nowrap}
+.a-desc{font-size:11.5px;opacity:.7;margin-top:.2rem;line-height:1.4}
+.req{font:700 10px var(--mono);letter-spacing:.1em;color:var(--red);margin-top:.2rem}
+#finalBtn{background:var(--acid);font:800 17px var(--disp);text-align:center;padding:1rem;position:relative;overflow:hidden;animation:pulse 1.4s ease-in-out infinite}
+#finalBtn .a-desc{opacity:.9;font-weight:600}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(230,255,61,.55)}}
+
+/* ---------- toasts ---------- */
+#toasts{position:fixed;top:74px;right:1rem;z-index:60;display:flex;flex-direction:column;gap:.5rem;max-width:300px}
+.toast{background:#fff;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:.5rem .7rem;font:600 12px var(--mono);border-radius:8px;animation:tin .25s cubic-bezier(.2,.9,.3,1.3),tout .4s 3.2s forwards}
+.toast.bad{background:#ffe2e2}.toast.good{background:var(--acid)}
+@keyframes tin{from{transform:translateX(30px);opacity:0}}
+@keyframes tout{to{transform:translateX(30px);opacity:0}}
+
+/* ---------- overlays ---------- */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(16,20,24,.6);display:grid;place-items:center;padding:1rem;overflow:auto}
+.ov-card{background:var(--paper);border:3px solid var(--ink);border-radius:14px;box-shadow:8px 8px 0 var(--ink);padding:2rem;max-width:880px;width:100%;animation:drop .45s cubic-bezier(.2,.9,.3,1.2)}
+.ov-card.narrow{max-width:640px}
+.kicker{font:700 11px var(--mono);letter-spacing:.3em;text-transform:uppercase;color:var(--blue)}
+.bigtitle{font:800 clamp(2.6rem,7vw,4.6rem)/0.95 var(--disp);letter-spacing:-.03em;margin:.4rem 0 .8rem}
+.bigtitle .tm{font-size:.35em;vertical-align:super}
+.lede{font-size:15px;line-height:1.55;max-width:60ch}
+.lede b{background:var(--acid);padding:0 .3rem;border-radius:4px}
+.howlose{font:500 11px var(--mono);border:2px dashed var(--ink);border-radius:8px;padding:.5rem .8rem;margin:1rem 0;display:inline-block}
+.topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:.7rem;margin:1rem 0}
+.topic{text-align:left;border:2px solid var(--ink);background:#fff;border-radius:10px;box-shadow:3px 3px 0 var(--ink);padding:.8rem .9rem;transition:transform .12s,box-shadow .12s,background .12s}
+.topic:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.topic.sel{background:var(--acid);transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.topic b{display:block;font-size:15px;line-height:1.25}
+.topic i{display:block;font-style:italic;font-size:11.5px;opacity:.7;margin-top:.25rem}
+.handle-row{display:flex;align-items:center;gap:.6rem;margin:1rem 0;flex-wrap:wrap}
+.handle-box{font:700 15px var(--mono);border:2px solid var(--ink);background:#fff;border-radius:8px;padding:.5rem .8rem;box-shadow:3px 3px 0 var(--ink)}
+.dice{border:2px solid var(--ink);background:var(--acid);border-radius:8px;font-size:18px;padding:.4rem .6rem;box-shadow:3px 3px 0 var(--ink);transition:transform .12s}
+.dice:hover{transform:rotate(18deg) scale(1.08)}
+.btn{display:inline-block;border:3px solid var(--ink);border-radius:10px;background:var(--blue);color:#fff;font:800 18px var(--disp);padding:.8rem 1.6rem;box-shadow:5px 5px 0 var(--ink);transition:transform .12s,box-shadow .12s,opacity .2s}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink)}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.btn.off{opacity:.4;cursor:not-allowed;transform:none!important;box-shadow:5px 5px 0 var(--ink)!important}
+.btn.acid{background:var(--acid);color:var(--ink)}
+.endemoji{font-size:56px;line-height:1}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.6rem;margin:1.2rem 0}
+.statcell{border:2px solid var(--ink);background:#fff;border-radius:8px;padding:.6rem .7rem;box-shadow:2px 2px 0 var(--ink)}
+.statcell b{display:block;font:800 20px var(--disp)}
+.statcell span{font:600 9.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;opacity:.6}
+.headline{font:800 clamp(1.4rem,3.5vw,2rem)/1.1 var(--disp);border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);padding:.7rem 0;margin:1rem 0}
+.type-lines{font:500 14px/1.9 var(--mono);min-height:9.5em;margin:1rem 0}
+.type-lines p{opacity:0}
+.type-lines p.on{opacity:1;animation:drop .3s}
+.confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.confetti span{position:absolute;top:-8%;font-size:22px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(115vh) rotate(720deg)}}
+
+/* ---------- responsive ---------- */
+@media (max-width:1120px){
+  .game{grid-template-columns:1fr}
+  .stats{position:static}
+  .feed{max-height:none;order:3}
+  .wm div{font-size:32vw}
+}
+</style>
+</head>
+<body>
+
+<div class="wm"><div>THOUGHT<br>LEADER™</div></div>
+
+<div class="ticker"><div class="ticker-track" id="tickerTrack"></div></div>
+
+<header class="topbar">
+  <div class="logo">FAKE IT<span class="tm">™</span><small>thought leader simulator</small></div>
+  <div class="spacer"></div>
+  <span class="chip" id="clockChip">DAY 1 · 08:00</span>
+  <span class="chip money" id="moneyChip">$600</span>
+  <span class="chip" id="rentChip">RENT —</span>
+  <span class="chip"><button id="muteBtn" title="toggle sound">🔊</button></span>
+</header>
+
+<main class="game" id="game" hidden>
+  <aside class="stats" id="statsPanel">
+    <div class="fbox" id="fbox">
+      <div class="flabel">Followers who believe you</div>
+      <div class="fnum" id="fnum">0</div>
+      <div class="sub" id="handleSub">@you</div>
+    </div>
+    <div class="road">
+      <div class="brow"><span>Road to the keynote</span><b>100K</b></div>
+      <div class="bar"><div class="fill road-f" id="roadFill"></div></div>
+    </div>
+    <div class="brow"><span>⚡ Energy</span><b id="energyTxt">100</b></div>
+    <div class="bar"><div class="fill energy" id="energyFill"></div></div>
+    <div class="brow"><span>🎓 Credibility</span><b id="credTxt">0</b></div>
+    <div class="bar"><div class="fill cred" id="credFill"></div></div>
+    <div class="brow"><span>🧾 Exposure</span><b id="expoTxt">0</b></div>
+    <div class="bar"><div class="fill expo" id="expoFill"></div></div>
+    <div class="warn" id="expoWarn" hidden>⚠ RECEPTS ARE COMPILING…</div>
+    <div class="brow"><span>Frameworks™ owned</span></div>
+    <div class="badges" id="fwBadges"><span class="badge plain">none yet</span></div>
+    <div class="brow"><span>Products sold</span></div>
+    <div class="badges" id="prodBadges"><span class="badge plain">nothing. obviously.</span></div>
+  </aside>
+
+  <section class="feed" id="feed">
+    <div class="feed-head"><span>YOUR DELUSION FEED</span><span id="feedCount">0 posts</span></div>
+  </section>
+
+  <aside class="acts">
+    <button class="act" id="finalBtn" hidden>
+      <div class="a-top"><span class="a-name">🎤 TAKE THE KEYNOTE</span></div>
+      <div class="a-desc">100,000 believers. One stage. Zero qualifications. This is the moment.</div>
+    </button>
+    <div class="col-title">Broadcast</div><div id="postActs"></div>
+    <div class="col-title">Monetize</div><div id="hustleActs"></div>
+    <div class="col-title">Survive</div><div id="surviveActs"></div>
+  </aside>
+</main>
+
+<div id="toasts"></div>
+
+<!-- INTRO -->
+<div class="ov" id="introOv">
+  <div class="ov-card">
+    <div class="kicker">A SIMULATION OF MODERN EXPERTISE</div>
+    <h1 class="bigtitle">FAKE IT<span class="tm">™</span></h1>
+    <p class="lede">You are unemployed. You have <b>$600</b>, a phone, and no relevant experience whatsoever. Your mission: become the internet’s most trusted voice on something <b>you have never once done</b>. Choose your unearned expertise:</p>
+    <div class="topics" id="topicGrid"></div>
+    <div class="handle-row">
+      <span class="flabel" style="margin:0">Your handle</span>
+      <span class="handle-box" id="handleBox">@kai.synergy</span>
+      <button class="dice" id="diceBtn" title="reroll handle">🎲</button>
+    </div>
+    <div class="howlose">HOW YOU LOSE → rent ($450) every 7 days · exposure hits 100% · energy is just vibes</div>
+    <button class="btn off" id="startBtn">START PRETENDING →</button>
+  </div>
+</div>
+
+<!-- WIN CINEMATIC -->
+<div class="ov" id="cineOv" hidden>
+  <div class="ov-card narrow">
+    <div class="kicker">THE SUMMIT · MAIN STAGE</div>
+    <div class="type-lines" id="cineLines"></div>
+    <button class="btn acid" id="cineDone" hidden>ACCEPT THE APPLAUSE →</button>
+  </div>
+</div>
+
+<!-- END -->
+<div class="ov" id="endOv" hidden><div class="confetti" id="confetti"></div><div class="ov-card narrow" id="endCard"></div></div>
+
+<script>
+/* ================= UTIL ================= */
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const ri = (a,b) => Math.floor(a + Math.random()*(b-a+1));
+const fmt$ = n => '$' + Math.floor(n).toLocaleString('en-US');
+const fmtN = n => n>=1e6 ? (n/1e6).toFixed(1)+'M' : n>=1e3 ? (n/1e3).toFixed(1).replace('.0','')+'k' : ''+n;
+const $ = id => document.getElementById(id);
+
+/* ================= SOUND ================= */
+let AC=null, muted=false;
+function beep(kind){
+  if(muted) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(), g=AC.createGain(); o.connect(g); g.connect(AC.destination);
+    const t=AC.currentTime, P={tap:[540,.05,'square'],cash:[880,.1,'triangle'],bad:[150,.2,'sawtooth'],win:[660,.5,'triangle']}[kind]||[540,.05,'square'];
+    o.type=P[2]; o.frequency.setValueAtTime(P[0],t);
+    if(kind==='cash') o.frequency.setValueAtTime(1318,t+.09);
+    if(kind==='win'){o.frequency.setValueAtTime(523,t);o.frequency.setValueAtTime(659,t+.15);o.frequency.setValueAtTime(784,t+.3);}
+    g.gain.setValueAtTime(.055,t); g.gain.exponentialRampToValueAtTime(.0001,t+P[1]+.03);
+    o.start(t); o.stop(t+P[1]+.06);
+  }catch(e){}
+}
+
+/* ================= DATA ================= */
+const RENT=450, GOAL=100000;
+const TOPICS=[
+ {id:'arr', name:'Scaling startups to $10M ARR', you:'You have never founded anything. Your “company” is a Notion page.',
+  verb:'run a business', noun:'founders',
+  buzz:['the flywheel','ICP clarity','a moat','north-star metrics','GTM energy','churn-proofing','operating leverage'],
+  claims:['rejected a $40M acquisition','fired my co-founder mid-yoga retreat','scaled to $10M ARR in 11 months','turned down two unicorns. twice','pivoted 14 times without breaking a sweat']},
+ {id:'disc', name:'Elite discipline & the 4:30AM club', you:'Last week you got winded putting on socks.',
+  verb:'run a single lap', noun:'snoozers',
+  buzz:['dopamine fasting','sunlight before screens','zone 2','monk mode','calluses on the mind','cold exposure'],
+  claims:['ran my ninth ultramarathon this quarter','cold-plunged 400 days straight','out-trained a Navy SEAL on a bet','meditated through a market crash','haven’t used an alarm since 2019']},
+ {id:'raise', name:'Raising venture capital', you:'Your own bank has placed a hold on your debit card.',
+  verb:'raise a single dollar', noun:'people asking for intros',
+  buzz:['narrative','FOMO cycles','soft-circling','deck energy','pre-money aura','the warm-no'],
+  claims:['closed a $12M round off one cold DM','got three term sheets into a bidding war','advised 40+ portfolio companies','walked out of a partner meeting. mid-pitch','made a VC cry with my conviction']},
+ {id:'focus', name:'Deep work & radical focus', you:'Your screen time is 14h 52m. Yesterday it was worse.',
+  verb:'focus for twenty minutes', noun:'multitaskers',
+  buzz:['attention moats','single-tab living','cognitive margin','notification bankruptcy','a flow-state stack'],
+  claims:['did 11 hours of deep work before lunch','wrote a 40-page memo in one sitting','deleted every app. kept the vision','went 90 days without a single notification','read three books on a delayed flight']},
+ {id:'web3', name:'Web3 & tokenomics', you:'You still think a wallet is for receipts.',
+  verb:'own a crypto wallet', noun:'web2 loyalists',
+  buzz:['tokenomics','on-chain provenance','wagmi energy','the supercycle','gas-war tactics'],
+  claims:['minted out three collections in a row','advised a sovereign fund on tokenomics','flipped my way to eight figures','predicted the last bull run. loudly.','was early. I cannot stress this enough']},
+ {id:'lead', name:'Mindful leadership', you:'Yesterday you yelled at a barista about oat milk.',
+  verb:'managed another human', noun:'loud managers',
+  buzz:['holding space','radical presence','vulnerable authority','ego-death cadences','the listening loop'],
+  claims:['held space during a brutal layoff','coached three CEOs through their egos','ran a silent retreat for a Fortune 500 board','fired someone with pure compassion','gave feedback that made a CFO journal']}
+];
+const FWLET={A:'Audacity',B:'Bias for action',C:'Conviction',D:'Discipline',E:'Energy',F:'Focus',G:'Grit',H:'Hustle',I:'Iteration',J:'Judgment',K:'Kinetic momentum',L:'Leverage',M:'Momentum',N:'Nerve',O:'Ownership',P:'Presence',Q:'Quantum thinking',R:'Relentlessness',S:'Strategy',T:'Traction',U:'Urgency',V:'Vision',W:'Willpower',X:'X-factor',Y:'Yield',Z:'Zeal'};
+const FWWORDS=['GRIT','SPARK','APEX','VIGOR','ASCEND','PRIME','SURGE','ORBIT','FORGE'];
+const PODS=['The Grind Room','Deep Work Daily','Founder Mode','Synergy Hour','The 4AM Club','Leverage & Lattes','No Zero Days','The Pivot Pod','Optimize This','Ship Happens'];
+const PODHOSTS=['Brayden','Kaia','Dax','Sierra','Ryder','Nova','Juniper','Colt'];
+const NAMES=['Kai','Brayden','Nova','Jax','Sierra','Blaze','Quinn','Ryder','Ember','Tate','Sloane','Dax'];
+const SUFF=['.synergy','_scale','.mindset','_hustle','.eth','_ventures','.growth','_hq','.dao','_capital'];
+const AVAS=['🧠','🚀','🔥','💼','😤','🌱','📈','🕶️'];
+const TICKS=['MAN WHO HAS NEVER WORKED ANNOUNCES MASTERCLASS ON WORK ETHIC','STUDY FINDS 94% OF STUDIES ARE FABRICATED BY GURUS','LOCAL MAN REBRANDS UNEMPLOYMENT AS “FOUNDER MODE”','VC FUNDS SLIDE DECK; SLIDE DECK FUNDS NOTHING','“THOUGHT LEADER” HAS NOT THOUGHT, LED SINCE 2019','POLL: 3 IN 4 KEYNOTES CONTAIN NO ACTUAL CONTENT','LINKEDIN NOW ACCEPTS TEARS AS PAYMENT','NEW METRIC: VIBES PER QUARTER','INFLUENCER SELLS COURSE ON SELLING COURSES'];
+
+/* ================= STATE ================= */
+const S={day:1,hour:8,money:600,energy:100,cred:0,expo:0,followers:0,disp:0,
+  topic:null,handle:'',rentDay:7,frameworks:[],products:{ebook:false,course:false},
+  lastKeynote:-9,lastDeal:-9,posts:0,earned:600,milestones:{},finaleShown:false,over:false};
+
+/* ================= TEXT GEN ================= */
+const T = () => S.topic;
+function genText(kind){
+  const t=T(), b=pick(t.buzz), b2=pick(t.buzz), c=pick(t.claims), n=ri(2,97);
+  const vague=[
+    `The only KPI that matters is the one you feel. Read that again.`,
+    `${b[0].toUpperCase()+b.slice(1)} isn’t given. It’s taken.`,
+    `Someone asked me for advice today. I said one word: “${b}.” They cried.`,
+    `Normalize ${b}. That’s the post.`,
+    `You don’t need a plan. You need ${b} and four hours of silence.`
+  ];
+  const humble=[
+    `Humbled to share I’ve been asked to ${c}. Can’t say which one. NDA. 🙏`,
+    `I hate talking about this, but my ${b} playbook just helped me ${c}.`,
+    `Up at 4:30 to ${c}. Some days greatness just finds you.`,
+    `Grateful. That’s it. That’s the post. (Also I ${c}.)`
+  ];
+  const stat=[
+    `${n}% of ${t.noun} are doing it wrong. Source: a thing I thought about in the shower.`,
+    `New data: ${ri(60,97)}% of ${b} initiatives fail without ${b2}. I ran the numbers myself.`,
+    `I surveyed four people. 100% agreed with me. The data doesn’t lie.`
+  ];
+  return {vague:pick(vague), humble:pick(humble), stat:pick(stat)}[kind];
+}
+function makeFramework(){
+  const w=pick(FWWORDS);
+  return {name:`The ${w} Framework™`, exp:w.split('').map(l=>FWLET[l]).join(' · ')};
+}
+const newHandle = () => '@'+pick(NAMES).toLowerCase()+pick(SUFF);
+
+/* ================= FEED ================= */
+const feedEl=$('feed');
+function countUp(el){
+  const n=+el.dataset.n, t0=performance.now(), d=700;
+  const step=t=>{const p=Math.min(1,(t-t0)/d); el.textContent=fmtN(Math.floor(n*(1-Math.pow(1-p,3)))); if(p<1)requestAnimationFrame(step);};
+  requestAnimationFrame(step);
+}
+function postCard(text,{tag='POST',cls='',ava}={}){
+  const art=document.createElement('article'); art.className='post new '+cls;
+  art.innerHTML=`<div class="p-head"><div class="ava">${ava||pick(AVAS)}</div>
+    <div class="who"><b>You</b><span class="hnd">${S.handle}</span><div class="meta">Just now · 🌐</div></div>
+    <div class="ptag">${tag}</div></div>
+    <p class="p-text">${text}</p>
+    <div class="p-stats"><span>❤️ <b class="cnt" data-n="${ri(3,10)+S.followers*2}">0</b></span>
+    <span>🔁 <b class="cnt" data-n="${ri(0,4)+Math.floor(S.followers*0.4)}">0</b></span>
+    <span>💬 <b class="cnt" data-n="${ri(0,3)+Math.floor(S.followers*0.12)}">0</b></span></div>`;
+  feedEl.prepend(art);
+  art.querySelectorAll('.cnt').forEach(countUp);
+  while(feedEl.children.length>42) feedEl.lastChild.remove();
+  $('feedCount').textContent=(S.posts||feedEl.children.length-1)+' posts';
+  return art;
+}
+function sysCard(text,cls='event'){
+  const art=document.createElement('article'); art.className='post new '+cls;
+  art.innerHTML=`<div class="p-head"><div class="ava">⚡</div><div class="who"><b>The Universe</b><div class="meta">real life · unfortunately</div></div><div class="ptag">${cls==='bad'?'⚠ REALITY':'EVENT'}</div></div><p class="p-text">${text}</p>`;
+  feedEl.prepend(art);
+  while(feedEl.children.length>42) feedEl.lastChild.remove();
+}
+
+/* ================= HUD ================= */
+function toast(msg,tone=''){const d=document.createElement('div');d.className='toast '+tone;d.textContent=msg;$('toasts').appendChild(d);setTimeout(()=>d.remove(),3800);}
+function popup(txt,bad){const s=document.createElement('span');s.className='pop'+(bad?' bad':'');s.textContent=txt;$('fbox').appendChild(s);setTimeout(()=>s.remove(),1000);}
+let tweenReq=null;
+function tweenFollowers(){
+  cancelAnimationFrame(tweenReq);
+  const from=S.disp,to=S.followers,t0=performance.now(),d=650;
+  const step=t=>{const p=Math.min(1,(t-t0)/d);S.disp=Math.floor(from+(to-from)*(1-Math.pow(1-p,3)));$('fnum').textContent=S.disp.toLocaleString('en-US');if(p<1)tweenReq=requestAnimationFrame(step);};
+  tweenReq=requestAnimationFrame(step);
+}
+function addFollowers(n){S.followers+=n; tweenFollowers(); popup('+'+fmtN(n)); checkMilestones();}
+function checkMilestones(){
+  const M=S.milestones;
+  [[500,'📈 500 believers. A stranger used your quote in their bio.'],
+   [2500,'🎓 2,500 followers. Someone called you “sensei.” You kept a straight face.'],
+   [12000,'🎤 12K. Paid keynote slots are now open in MONETIZE. Charge accordingly.'],
+   [50000,'🌊 50K. You have been invited to judge an award you did not know existed.']].forEach(([m,txt])=>{
+    if(!M[m]&&S.followers>=m){M[m]=1;sysCard(txt);toast(txt.split('. ')[0],'good');beep('cash');}
+  });
+  if(!S.finaleShown&&S.followers>=GOAL){S.finaleShown=true;$('finalBtn').hidden=false;beep('win');toast('THE KEYNOTE AWAITS','good');}
+}
+function refresh(){
+  $('clockChip').textContent=`DAY ${S.day} · ${String(Math.floor(S.hour)).padStart(2,'0')}:00`;
+  $('moneyChip').textContent=fmt$(S.money);
+  const dl=S.rentDay-S.day; $('rentChip').textContent=`RENT $450 IN ${dl}D`;
+  $('energyFill').style.width=S.energy+'%'; $('energyTxt').textContent=Math.round(S.energy);
+  $('credFill').style.width=Math.min(100,S.cred)+'%'; $('credTxt').textContent=Math.round(S.cred);
+  $('expoFill').style.width=Math.min(100,S.expo)+'%'; $('expoTxt').textContent=Math.round(S.expo);
+  $('expoFill').classList.toggle('hot',S.expo>=60); $('expoWarn').hidden=S.expo<60;
+  $('roadFill').style.width=Math.min(100,Math.sqrt(Math.max(0,S.followers)/GOAL)*100)+'%';
+  updateActionStates();
+}
+
+/* ================= TIME ================= */
+function advanceHours(h){S.hour+=h; if(S.hour>=23){toast('You black out at 11pm, phone on your face.');nextDay();}}
+function nextDay(){
+  S.day++; S.hour=8; S.energy=Math.min(100,S.energy+70); S.expo=Math.max(0,S.expo-2);
+  let inc=0;
+  if(S.products.ebook) inc+=2+Math.floor(S.followers/400);
+  if(S.products.course) inc+=Math.floor(S.followers/900)*6;
+  if(inc>0){S.money+=inc;S.earned+=inc;toast(`Passive income: +${fmt$(inc)} while you slept 💤`,'good');}
+  if(S.day===S.rentDay){
+    if(S.money>=RENT){S.money-=RENT;S.rentDay+=7;sysCard(`Rent paid. $450 gone. Your apartment remains a content studio (a mattress).`);beep('cash');}
+    else return gameOver('evicted');
+  }
+  refresh();
+}
+
+/* ================= ACTIONS ================= */
+function rollPost(kind,base,opts={}){
+  const gain=Math.max(1,Math.round(base*(1+S.cred/30)*(1+Math.pow(Math.max(0,S.followers),0.6)/25)));
+  addFollowers(gain); S.posts++;
+  postCard(opts.text||genText(kind),{ava:opts.ava});
+  beep('tap');
+  if(Math.random()<0.065){
+    const v=Math.max(80,Math.floor(S.followers*(0.2+Math.random()*0.45)))+150;
+    addFollowers(v); S.cred+=3; beep('win');
+    sysCard(`🚨 YOUR POST HIT THE ALGORITHM. The feed is doing that thing. <b>+${fmtN(v)} followers.</b>`);
+  } else if(Math.random()<0.22) rollEvent();
+}
+function rollEvent(){
+  const pool=[];
+  pool.push(()=>{S.cred=Math.max(0,S.cred-6);S.expo+=12;sysCard(`🧾 A real practitioner of ${T().name.toLowerCase()} quote-posted your thread with receipts. It has 4,000 likes.`,'bad');beep('bad');toast('Fact-checked! Exposure +12','bad');});
+  pool.push(()=>{S.cred+=2;sysCard(`🎙️ A podcast called <b>${pick(PODS)}</b> wants you on for 90 minutes. You accept the exposure as payment.`);});
+  pool.push(()=>{S.energy=Math.min(100,S.energy+8);sysCard(`💌 Your mom liked your post. Comment: “So proud!! What is ARR?” Energy +8.`);});
+  pool.push(()=>{S.expo+=8;sysCard(`📰 A journalist is “writing a piece” about you. You do not ask what kind of piece.`,'bad');toast('The press is circling…','bad');});
+  pool.push(()=>{S.cred+=1;sysCard(`🥹 Someone put your quote in their bio. They spelled your handle wrong. Still counts.`);});
+  if(S.followers>=2000) pool.push(()=>{const v=ri(150,450);S.money+=v;S.earned+=v;sysCard(`💼 Brand deal: ${fmt$(v)} to post about a hydration powder. You drink it on camera. It is mostly salt.`);beep('cash');});
+  if(S.products.course) pool.push(()=>{const v=ri(60,200);S.money=Math.max(0,S.money-v);S.expo+=4;sysCard(`↩️ Refund wave on your course. Someone asked “where did you actually do this?” Rude. And valid. −${fmt$(v)}.`,'bad');});
+  pick(pool)();
+}
+function makeFrameworkAction(){
+  const fw=makeFramework(); S.frameworks.push(fw.name);
+  S.cred+=6; S.expo+=2; S.posts++;
+  postCard(`Introducing ${fw.name} — ${fw.exp}. Took me years to build over one weekend. Free of charge. You’re welcome. 🧵`,{tag:'FRAMEWORK™',ava:'🧠'});
+  addFollowers(ri(15,45));
+  renderBadges(); beep('cash');
+}
+const ACTIONS={
+  p1:{cat:'post',name:'Drop a vague quote',cost:{en:8,hr:1},desc:'“The only limit is the one you accept.” — you, just now',
+    run(){rollPost('vague',ri(3,9));}},
+  p2:{cat:'post',name:'Humblebrag',cost:{en:10,hr:1},desc:'Gratitude, but make it insufferable. +1 credibility',
+    run(){S.cred+=1;S.expo+=3;rollPost('humble',ri(6,15));}},
+  p3:{cat:'post',name:'Fabricate a statistic',cost:{en:12,hr:2},desc:'93% of stats are made up. Like this one. Big reach, big exposure',
+    run(){S.cred+=2;S.expo+=9;rollPost('stat',ri(16,40));}},
+  p4:{cat:'post',name:'Pick a viral fight',cost:{en:14,hr:2},desc:'55% chance you ratio someone. 45% chance you become the post',
+    run(){S.posts++;
+      if(Math.random()<0.55){S.expo+=4;postCard(`A “${pick(['VC','coach','founder'])}” called my take naive. Two hours later, 40,000 people agree. Ratio’d. 📉`,{ava:'😤'});addFollowers(Math.max(1,Math.round(ri(20,55)*(1+S.cred/30)*(1+Math.pow(S.followers,0.6)/25))));beep('tap');}
+      else{S.cred=Math.max(0,S.cred-4);S.expo+=5;postCard(`I said something confident and wrong and now my replies look like a crime scene.`,{cls:'bad',ava:'😰'});beep('bad');toast('Ratio’d. Credibility −4','bad');}
+      if(Math.random()<0.22)rollEvent();}},
+  p5:{cat:'post',name:'Invent a Framework™',cost:{en:25,hr:3},desc:'Backronym a word. +6 credibility. Instant gravitas',run(){makeFrameworkAction();}},
+  h1:{cat:'hustle',name:'Guest on a podcast',cost:{en:18,hr:2},req:{f:150,txt:'🔒 NEEDS 150 FOLLOWERS'},desc:'The pay is exposure. The exposure pays',
+    run(){S.cred+=8;S.expo+=1;rollPost('humble',ri(30,90),{text:`Just wrapped a 90-minute episode of <b>${pick(PODS)} with ${pick(PODHOSTS)}</b>. We covered ${pick(T().buzz)}, burnout, and my origin story. (It’s 90% embellished. It’s 100% true.)`,ava:'🎙️'});}},
+  h2:{cat:'hustle',name:'Sell a $49 ebook',cost:{en:10,hr:2},once:'ebook',req:{f:500,txt:'🔒 NEEDS 500 FOLLOWERS'},desc:'+ $120 now, tiny passive income forever',
+    run(){S.products.ebook=true;S.money+=120;S.earned+=120;S.cred+=2;renderBadges();postCard(`IT’S LIVE. “${pick(['UNBREAKABLE','RELentless','THE QUIET EDGE','ZERO TO CERTAIN'])}: my complete playbook.” 62 pages. $49. Link in bio. This changed my life (financially).`,{tag:'PRODUCT',ava:'📕'});beep('cash');toast('Ebook launched! +$120','good');}},
+  h3:{cat:'hustle',name:'Launch a $499 cohort course',cost:{en:20,hr:3},once:'course',req:{f:2500,txt:'🔒 NEEDS 2,500 FOLLOWERS'},desc:'+ $800 now, real passive income. Syllabus: vibes',
+    run(){S.products.course=true;S.money+=800;S.earned+=800;S.cred+=4;S.expo+=3;renderBadges();postCard(`Applications open for my 6-week cohort: “${pick(T().buzz)} in practice.” Limited seats. (Unlimited seats. Please buy.) $499. Testimonials from me, about me.`,{tag:'PRODUCT',ava:'🎓'});beep('cash');toast('Course launched! +$800','good');}},
+  h4:{cat:'hustle',name:'Deliver a paid keynote',cost:{en:30,hr:3},cd:{key:'lastKeynote',days:2},req:{f:12000,txt:'🔒 NEEDS 12K FOLLOWERS'},desc:'$2,400 per talk. +10 credibility. They clap at you',
+    run(){S.lastKeynote=S.day;S.money+=2400;S.earned+=2400;S.cred+=10;S.expo+=4;rollPost('humble',ri(120,320),{text:`Keynoted a summit today. 900 badge lanyards. I opened with “${pick(['The future is a decision.','Speed is a personality.','Nobody claps for the second draft.'])}” and they LOST it. (Payment cleared. Finally.)`,ava:'🎤'});beep('cash');toast('+$2,400 speaking fee','good');}},
+  h5:{cat:'hustle',name:'Buy followers',cost:{money:150,hr:1,en:2},desc:'+600–1,000 instant believers. $150. +12 exposure',
+    run(){S.money-=150;const n=ri(600,1000);S.expo+=12;addFollowers(n);toast(`Bought ${fmtN(n)} followers. They seem real enough.`);}},
+  h6:{cat:'hustle',name:'Shill a brand deal',cost:{en:12,hr:2},cd:{key:'lastDeal',days:3},req:{f:2000,txt:'🔒 NEEDS 2,000 FOLLOWERS'},desc:'Sleep tea. Jaw exerciser. It changes',
+    run(){S.lastDeal=S.day;const v=ri(300,700);S.money+=v;S.earned+=v;S.expo+=3;S.cred=Math.max(0,S.cred-1);postCard(`Grateful to partner with ${pick(['HydraSleep Tea','JawFlex Pro','FocusGummies','CloudDesk 3000'])}. Use code GRIND for 10% off. I only promote what I believe in (the invoice).`,{tag:'AD',ava:'💼'});beep('cash');toast(`Brand deal: +${fmt$(v)}`,'good');}},
+  s1:{cat:'survive',name:'Ramen job shift',cost:{en:18,hr:3},desc:'A real job, briefly. +$95. Demeaning. Necessary',
+    run(){S.money+=95;S.earned+=95;toast('Shift done. +$95. Your manager asked about your “side project.” You hissed.','good');beep('cash');}},
+  s2:{cat:'survive',name:'Sleep',cost:{en:0,hr:0},desc:'End the day. +70 energy. Dreams of keynotes',
+    run(){toast('You sleep dreamlessly. Tomorrow: more pretending.');nextDay();}},
+  s3:{cat:'survive',name:'Touch grass',cost:{en:0,hr:4},desc:'−8 exposure, +6 energy. Reality is restorative',
+    run(){S.expo=Math.max(0,S.expo-8);S.energy=Math.min(100,S.energy+6);toast('You went outside. The sky has no algorithm. −8 exposure');}},
+  s4:{cat:'survive',name:'Therapy session',cost:{money:120,en:0,hr:2},desc:'−$120. +40 energy, −5 exposure. The one honest hour',
+    run(){S.money-=120;S.energy=Math.min(100,S.energy+40);S.expo=Math.max(0,S.expo-5);toast('Therapist: “So what do you actually do?” You: “…”');beep('cash');}},
+};
+const btnEls={};
+function buildActions(){
+  const cats={post:$('postActs'),hustle:$('hustleActs'),survive:$('surviveActs')};
+  Object.entries(ACTIONS).forEach(([id,a])=>{
+    const b=document.createElement('button'); b.className='act'; b.dataset.id=id;
+    const bits=[]; if(a.cost.en)bits.push('⚡'+a.cost.en); if(a.cost.hr)bits.push(a.cost.hr+'h'); if(a.cost.money)bits.push('$'+a.cost.money);
+    b.innerHTML=`<div class="a-top"><span class="a-name">${a.name}</span><span class="cost">${bits.join(' · ')||'free'}</span></div><div class="a-desc">${a.desc}</div><div class="req"></div>`;
+    b.addEventListener('click',()=>tryAction(id));
+    cats[a.cat].appendChild(b); btnEls[id]=b;
+  });
+}
+function actionBlocked(a){
+  if(a.once&&S.products[a.once])return'OWNED';
+  if(a.req&&S.followers<a.req.f)return a.req.txt;
+  if(a.cd&&S.day-S[a.cd.key]<a.cd.days)return `🔒 ON COOLDOWN · ${a.cd.days-S.day+S[a.cd.key]}D`;
+  return null;
+}
+function updateActionStates(){
+  Object.entries(ACTIONS).forEach(([id,a])=>{
+    const b=btnEls[id],blk=actionBlocked(a);
+    b.classList.toggle('lock',!!blk);
+    b.querySelector('.req').textContent=blk||'';
+    b.querySelector('.cost').style.opacity=(S.energy<a.cost.en||(a.cost.money&&S.money<a.cost.money))?0.4:1;
+  });
+}
+function tryAction(id){
+  if(S.over)return;
+  const a=ACTIONS[id],b=btnEls[id];
+  const blk=actionBlocked(a);
+  if(blk){toast(blk.replace('🔒 ',''),'bad');b.style.animation='shake .35s';setTimeout(()=>b.style.animation='',400);return;}
+  if(S.energy<a.cost.en){toast('Too burnt out. Sleep, or pay for therapy.','bad');$('statsPanel').classList.add('shake');setTimeout(()=>$('statsPanel').classList.remove('shake'),450);beep('bad');return;}
+  if(a.cost.money&&S.money<a.cost.money){toast('Insufficient funds. The ramen job is right there.','bad');beep('bad');return;}
+  S.energy-=a.cost.en;
+  a.run();
+  if(S.expo>=100&&!S.over)return gameOver('exposed');
+  advanceHours(a.cost.hr||0);
+  refresh();
+}
+
+/* ================= BADGES ================= */
+function renderBadges(){
+  $('fwBadges').innerHTML=S.frameworks.length?S.frameworks.map(f=>`<span class="badge">${f}</span>`).join(''):'<span class="badge plain">none yet</span>';
+  const p=[]; if(S.products.ebook)p.push('📕 EBOOK'); if(S.products.course)p.push('🎓 COURSE');
+  $('prodBadges').innerHTML=p.length?p.map(x=>`<span class="badge">${x}</span>`).join(''):'<span class="badge plain">nothing. obviously.</span>';
+}
+
+/* ================= END STATES ================= */
+function statsRecap(){
+  return `<div class="statgrid">
+    <div class="statcell"><b>${S.day}</b><span>days faking it</span></div>
+    <div class="statcell"><b>${fmtN(S.followers)}</b><span>peak believers</span></div>
+    <div class="statcell"><b>${fmt$(S.earned)}</b><span>lifetime earnings</span></div>
+    <div class="statcell"><b>${S.frameworks.length}</b><span>frameworks™ invented</span></div>
+    <div class="statcell"><b>${Math.round(Math.min(100,S.expo))}%</b><span>final exposure</span></div>
+  </div>`;
+}
+function gameOver(kind){
+  S.over=true; beep('bad');
+  let h='';
+  if(kind==='evicted'){
+    h=`<div class="endemoji">📦</div><div class="kicker">GAME OVER</div>
+    <div class="headline">“Landlord wasn’t interested in the content angle.”</div>
+    <p class="lede">Rent day arrived with $${Math.floor(S.money)} in the bank. You offered “equity in the personal brand.” He offered a cardboard box. You are now unemployed <i>and</i> homeless, but your LinkedIn banner has never looked better.</p>`;
+  }else{
+    h=`<div class="endemoji">🧾</div><div class="kicker">GAME OVER</div>
+    <div class="headline">“The Thought Leader Who Never Did The Thing”</div>
+    <p class="lede">A journalist published the piece. It includes screenshots. It includes <i>your resume</i>. Your ${S.frameworks.length} framework${S.frameworks.length===1?'':'s'}™ have been claimed by a guy named Craig who actually does ${T().name.toLowerCase()}. The followers are leaving in alphabetical order.</p>`;
+  }
+  $('endCard').innerHTML=h+statsRecap()+`<button class="btn" onclick="location.reload()">FAKE IT AGAIN →</button>`;
+  $('endOv').hidden=false;
+}
+function winGame(){
+  S.over=true;
+  const lines=[
+    `The lights dim. 4,000 seats. Lanyards as far as the eye can see.`,
+    `You have never ${T().verb} — not once in your life.`,
+    `You walk to center stage and open with: “The only limit is the one you monetize.”`,
+    `Standing ovation. Two people cry. One starts a podcast about you.`,
+  ];
+  const wrap=$('cineLines'); wrap.innerHTML=lines.map(l=>`<p>${l}</p>`).join('');
+  $('cineOv').hidden=false;
+  lines.forEach((_,i)=>setTimeout(()=>{wrap.children[i].classList.add('on');beep('tap');},600+i*1500));
+  setTimeout(()=>$('cineDone').hidden=false,600+lines.length*1500);
+}
+$('cineDone').addEventListener('click',()=>{
+  $('cineOv').hidden=true;
+  const press=pick([
+    `“A visionary.” — a podcast you were on once`,
+    `“I cried. I don’t know why.” — audience member, row 12`,
+    `“Nobody knows what they do. Everyone agrees they’re great.” — TechCrunch (probably)`,
+    `“He quoted himself twice. Bold.” — keynote reviewer`,
+  ]);
+  $('endCard').innerHTML=`<div class="endemoji">🏆</div><div class="kicker">YOU WIN</div>
+    <div class="bigtitle" style="font-size:clamp(2rem,6vw,3.4rem)">THOUGHT LEADER<span class="tm">™</span><br>ACHIEVED</div>
+    <p class="lede">Certified industry voice in <b>${T().name}</b> — a thing you have never done and now never have to. Your calendar is nothing else but podcasts, summits, and a retreat called “LEADERSHIP ISLAND.” Craig stopped emailing.</p>
+    <div class="headline">${press}</div>`+statsRecap()+
+    `<button class="btn acid" onclick="location.reload()">RUN IT BACK →</button>`;
+  $('endOv').hidden=false; beep('win');
+  const c=$('confetti'),E=['💸','🚀','🧠','📈','🎤','✨','🏆','💼'];
+  for(let i=0;i<70;i++){const s=document.createElement('span');s.textContent=pick(E);s.style.left=Math.random()*100+'%';s.style.animationDuration=(2.5+Math.random()*3)+'s';s.style.animationDelay=(Math.random()*2)+'s';c.appendChild(s);}
+});
+$('finalBtn').addEventListener('click',()=>{if(!S.over)winGame();});
+
+/* ================= INTRO ================= */
+function rollHandle(){S.handle=newHandle();$('handleBox').textContent=S.handle;}
+TOPICS.forEach(t=>{
+  const b=document.createElement('button');b.className='topic';
+  b.innerHTML=`<b>${t.name}</b><i>Reality: ${t.you}</i>`;
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.topic').forEach(x=>x.classList.remove('sel'));
+    b.classList.add('sel');S.topic=t;$('startBtn').classList.remove('off');beep('tap');
+  });
+  $('topicGrid').appendChild(b);
+});
+$('diceBtn').addEventListener('click',()=>{rollHandle();beep('tap');});
+$('tickerTrack').innerHTML=(TICKS.concat(TICKS)).map(t=>`<span>${t}</span>`).join('');
+$('muteBtn').addEventListener('click',()=>{muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';});
+$('startBtn').addEventListener('click',()=>{
+  if(!S.topic)return;
+  $('introOv').hidden=true;$('game').hidden=false;
+  $('handleSub').textContent=S.handle+' · “aspiring voice”';
+  buildActions();renderBadges();refresh();
+  sysCard(`📅 Day 1. Unemployed. Savings: <b>$600</b>. Rent: <b>$450</b>, due every 7 days. New plan: become the world’s leading voice on <b>${S.topic.name.toLowerCase()}</b>.`);
+  postCard(`Starting a journey today. Can’t say what it is yet. But it’s going to be MASSIVE. Watch this space. 🌱`,{ava:'🌱'});
+  S.posts=1;$('feedCount').textContent='1 post';
+  beep('win');
+});
+rollHandle();
+</script>
+</body>
+</html>
